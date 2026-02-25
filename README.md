@@ -53,13 +53,12 @@ poetry run python -m vapi_optimizer optimize \
     --agent sdr_agent \
     --max-iterations 3 \
     --candidates 2 \
-    --mode eval \
     --log-file /tmp/vapi_opt.log
 
-# Using chat-based testing (Anthropic caller fallback, no audio)
+# Using VAPI Evals API mode (AI judges, full voice pipeline simulation)
 poetry run python -m vapi_optimizer optimize \
     --agent sdr_agent \
-    --mode chat
+    --mode eval
 
 # With manual voice validation (requires microphone)
 poetry run python -m vapi_optimizer optimize \
@@ -143,8 +142,8 @@ notebooks/
 The system uses **VAPI's Evals API** to run mock conversations — no microphone or human voice needed. An AI tester simulates the caller following predefined personas and scripts. AI judges evaluate each agent response against rubric questions.
 
 Three testing modes are available:
-- **`eval`** (default): VAPI Evals API — full voice pipeline simulation with AI judges
-- **`chat`**: Anthropic simulates the caller, VAPI Chat API provides agent responses — text only, faster
+- **`chat`** (default): LLM simulates the caller, VAPI Chat API provides agent responses — text only, works out-of-the-box with just a VAPI key
+- **`eval`**: VAPI Evals API — full voice pipeline simulation with AI judges
 - **`manual`**: Human speaks with the agent via microphone using `vapi_python` SDK
 
 ### 2. Evaluation (Dual-Layer)

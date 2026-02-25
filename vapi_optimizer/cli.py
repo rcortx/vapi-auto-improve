@@ -297,8 +297,8 @@ def main() -> None:
     opt_p.add_argument(
         "--mode",
         choices=["eval", "chat"],
-        default="eval",
-        help="Testing mode: 'eval' (VAPI Evals API) or 'chat' (Anthropic fallback)",
+        default="chat",
+        help="Testing mode: 'chat' (default, LLM-simulated caller) or 'eval' (VAPI Evals API)",
     )
     opt_p.add_argument(
         "--manual",
@@ -320,7 +320,7 @@ def main() -> None:
         "--version", type=int, default=None, help="Version to evaluate (default: latest)"
     )
     eval_p.add_argument(
-        "--mode", choices=["eval", "chat"], default="eval", help="Testing mode"
+        "--mode", choices=["eval", "chat"], default="chat", help="Testing mode: 'chat' (default) or 'eval' (VAPI Evals API)"
     )
     eval_p.add_argument(
         "--eval-config",
