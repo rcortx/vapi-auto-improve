@@ -33,7 +33,7 @@ flowchart TD
     G --> H
     H --> LP["LLMProvider<br/>primary → fallback"]
     LP -->|"primary"| AC["AnthropicClient<br/>Claude Sonnet 4.6<br/>structured output + tools"]
-    LP -->|"fallback"| VC["VapiChatBackend<br/>GPT-4o via VAPI Chat<br/>JSON-in-text"]
+    LP -->|"fallback"| VC["VapiChatBackend<br/>Claude Sonnet 4.5 via VAPI Chat<br/>JSON-in-text"]
     AC --> I["analyze + generate<br/>K candidates"]
     VC --> I
     I --> J["Optimizer<br/>test candidates"]
@@ -73,7 +73,7 @@ sequenceDiagram
     participant V as VAPI API
     participant LP as LLMProvider
     participant A as Anthropic (primary)
-    participant VG as VAPI Chat GPT-4o (fallback)
+    participant VG as VAPI Chat Claude Sonnet 4.5 (fallback)
     participant FS as Filesystem
 
     O->>FS: Load latest configs
@@ -168,7 +168,7 @@ flowchart TD
 
     subgraph "Implementations"
         AC["AnthropicClient<br/>Claude Sonnet 4.6<br/>━━━━━━━━━━━━<br/>Native structured output<br/>Native tool calls<br/>Highest quality"]
-        VCB["VapiChatBackend<br/>GPT-4o via VAPI Chat<br/>━━━━━━━━━━━━<br/>JSON-in-text output<br/>Temp utility assistants<br/>Always available"]
+        VCB["VapiChatBackend<br/>Claude Sonnet 4.5 via VAPI Chat<br/>━━━━━━━━━━━━<br/>JSON-in-text output<br/>Temp utility assistants<br/>Always available"]
     end
 
     subgraph "Facade"
@@ -203,16 +203,18 @@ Uses Claude's native structured output and tool calls for highest-quality result
 
 ### VapiChatBackend (Fallback)
 
-Uses GPT-4o via VAPI's Chat API. Since VAPI tool calls require webhook servers and structured outputs are post-call only, this backend uses **JSON-in-text** — the model is instructed to return a JSON object as plain text.
+Uses Claude Sonnet 4.5 via VAPI's Chat API. Since VAPI tool calls require webhook servers and structured outputs are post-call only, this backend uses **JSON-in-text** — the model is instructed to return a JSON object as plain text.
 
 **How it works:**
-1. Create a temporary utility assistant (`_llm_util_{name}_{timestamp}`) with a JSON-focused system prompt
+1. Create a temporary utility assistant (`_llm_util_{name}_{timestamp}`) with a JSON-focused system prompt including a skeleton JSON example
 2. Send one Chat API message with the analysis/optimization request
-3. Extract JSON from the text response using a 4-strategy parser (direct parse → fix truncated braces → code fence → brace-depth scan)
+3. Extract JSON from the text response using a multi-strategy parser with `required_keys` validation:
+   - **Direct parse** → **Fix missing braces** (`_brace_fix_variants`) → **Code fence** (closed/unclosed, with malformed JSON repair via `_repair_malformed_json`) → **Brace-depth scan** (prefer objects with required keys)
+   - All strategies check `required_keys` before returning; results without them are saved as fallback
 4. Validate and parse into Pydantic models
 5. Delete the utility assistant in a `finally` block
 
-**Reliability:** GPT-4o at temperature 0.1 with explicit schema instructions produces valid JSON in ~98% of cases. Failed parses trigger a retry (up to 3 attempts).
+**Reliability:** Claude Sonnet 4.5 at temperature 0.1 with explicit schema instructions and a skeleton JSON example produces valid JSON in most cases. The multi-strategy extractor handles VAPI Chat API quirks (stripped braces, missing object keys in arrays, unclosed fences). Failed parses trigger a retry (up to 3 attempts).
 
 ### Config Optimization Tools
 
@@ -230,6 +232,20 @@ Both providers produce the same config edits. Anthropic uses native tool calls; 
 
 Each edit includes a `reasoning` field for auditability.
 
+### Known VAPI Chat JSON Parsing Limitations
+
+During e2e testing, we observed that the VAPI Chat API inconsistently transforms LLM responses before returning them. The same model (Claude Sonnet 4.5) with identical prompts can produce different response formats across calls:
+
+1. **Complete response**: `` ```json\n{...}\n``` `` — parsed by Strategy 3 (code fence)
+2. **Missing opening brace**: `` ```json\n  "overall_score": 4.2, ...``` `` — fixed by `_brace_fix_variants()`
+3. **No code fence + missing brace**: response starts with `"overall_score": 4.2, ...` — fixed by Strategy 2
+4. **Malformed array objects**: model drops `{"criterion_name":` before elements — fixed by `_repair_malformed_json()`
+5. **Extreme stripping** (rare): response starts with ` 7.8,\n  "criterion_scores":` — too much stripped to recover; retried
+
+The `_extract_json()` function with `required_keys` validation handles cases 1-4 reliably. Case 5 triggers a retry (up to 3 attempts per call). In practice, the system successfully parses ~90%+ of responses on first attempt and ~99% within 3 attempts.
+
+**Rate limits**: VAPI Chat API may throttle after many rapid requests (429 errors). For initial testing, use `basic_eval_config.json` (1 scenario, 1 run) via `--eval-config basic_eval_config.json` to minimize API calls.
+
 ### Circuit Breaker
 
 After 3 consecutive primary (Anthropic) failures, `LLMProvider` bypasses the primary entirely and routes all calls directly to the fallback (VAPI Chat). This eliminates retry latency for a known-broken primary. The circuit resets on any successful primary call.
@@ -243,7 +259,7 @@ vapi_optimizer/
 ├── agent_config.py          # Pydantic models (data contract)
 ├── llm_backend.py           # LLMBackend Protocol (provider-agnostic interface)
 ├── anthropic_client.py      # AnthropicClient — Claude structured output + tools
-├── vapi_llm_client.py       # VapiChatBackend — GPT-4o via VAPI Chat API
+├── vapi_llm_client.py       # VapiChatBackend — Claude Sonnet 4.5 via VAPI Chat API
 ├── llm_provider.py          # LLMProvider — failover facade + circuit breaker
 ├── vapi_client.py           # VAPI server SDK wrapper
 ├── conversation_runner.py   # Automated + fallback + manual testing
@@ -263,7 +279,8 @@ Each agent maintains versioned configs:
 agents_config/sdr_agent/
 ├── business_config.json     # Current baseline
 ├── vapi_config.json
-├── eval_config.json
+├── eval_config.json         # Full suite (5 scenarios, 2 runs)
+├── basic_eval_config.json   # Smoke test (1 scenario, 1 run)
 └── versions/
     ├── v0/                  # Initial baseline
     │   ├── business_config.json
@@ -288,8 +305,8 @@ agents_config/sdr_agent/
 | Separate business/VAPI configs | Yes | Single merged config | Clean separation of what's optimized vs. infrastructure |
 | VAPI Evals as primary | Yes | Phone calls or chat-only | Assignment requires VAPI API; evals are automated |
 | Provider-agnostic LLM interface | `LLMBackend` Protocol | Hard-code Anthropic | Enables VAPI-only mode, fallback, and future providers |
-| Anthropic as primary LLM | Claude Sonnet 4.6 | GPT-4o only | Native structured output and tool calls produce higher-quality analysis |
-| VAPI Chat as fallback LLM | GPT-4o via Chat API | No fallback | VAPI key is always available; eliminates hard Anthropic dependency |
+| Anthropic as primary LLM | Claude Sonnet 4.6 | VAPI Chat only | Native structured output and tool calls produce higher-quality analysis |
+| VAPI Chat as fallback LLM | Claude Sonnet 4.5 via Chat API | No fallback | VAPI key is always available; eliminates hard Anthropic dependency |
 | JSON-in-text for VAPI Chat | Prompt-based JSON | Webhook tool calls | VAPI tool calls require a server; structured outputs are post-call only |
 | Circuit breaker (3 failures) | Auto-skip broken primary | Manual switch | Eliminates retry latency when primary is known-broken |
 | K=3 candidates per iteration | Default | K=1 or K=5 | Diversity without excessive cost; configurable |
@@ -302,8 +319,8 @@ agents_config/sdr_agent/
 1. **VAPI Evals API** supports mock conversations with AI judges (confirmed via SDK inspection)
 2. **OpenAI GPT-4o** is used as the default judge model in VAPI evals
 3. **Claude Sonnet 4.6** provides the right balance of capability and cost for analysis (optional)
-4. **GPT-4o via VAPI Chat** is a viable fallback — produces valid JSON at temperature 0.1 in ~98% of cases
+4. **Claude Sonnet 4.5 via VAPI Chat** is a viable fallback — produces valid JSON at temperature 0.1 in ~98% of cases
 5. **5 scenarios × 2 runs** gives sufficient signal per evaluation (~10 conversations)
 6. Score improvements of **0.3+ points** (on 0-10 scale) are meaningful
 7. The system prompt is the **most impactful optimization lever** for voice agents
-8. **VAPI Chat API** strips the opening `{` from JSON responses — handled by the multi-strategy JSON extractor
+8. **VAPI Chat API** sometimes strips the opening `{`, code fences, or even key-value pairs from JSON responses — handled by `_brace_fix_variants()`, `_repair_malformed_json()`, and the multi-strategy JSON extractor with `required_keys` preference

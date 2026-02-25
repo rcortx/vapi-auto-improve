@@ -188,6 +188,7 @@ class AnthropicClient:
             pass
         scenario_scores_str = f"Average: {overall_score:.1f}/10"
 
+        last_error: Exception | None = None
         for i in range(min(num_candidates, len(strategies))):
             strategy = strategies[i % len(strategies)]
 
@@ -203,6 +204,7 @@ class AnthropicClient:
                     strategy=strategy,
                 )
             except Exception as e:
+                last_error = e
                 logger.error("Failed to generate candidate %d: %s", i, e)
                 continue
 
@@ -215,6 +217,10 @@ class AnthropicClient:
 
             if candidate is not None:
                 candidates.append(candidate)
+
+        # If ALL candidates failed, re-raise so LLMProvider can fall back
+        if not candidates and not should_stop and last_error is not None:
+            raise last_error
 
         return candidates, should_stop
 

@@ -150,11 +150,24 @@ class ConversationRunner:
             pass_count = 0
             total_count = 0
             transcript_parts = []
+            seen_contents: set[str] = set()  # Deduplicate across results
 
-            for result in eval_run.results:
+            logger.info(
+                "Eval run %s: %d results",
+                run_id,
+                len(eval_run.results) if eval_run.results else 0,
+            )
+
+            for ri, result in enumerate(eval_run.results):
                 total_count += 1
                 if result.status == "pass":
                     pass_count += 1
+
+                msg_count = len(result.messages) if result.messages else 0
+                logger.debug(
+                    "  Result %d: status=%s, messages=%d",
+                    ri, result.status, msg_count,
+                )
 
                 # Extract conversation messages from the result
                 for msg in result.messages:
@@ -165,7 +178,11 @@ class ConversationRunner:
                         if role == "user":
                             content = self._clean_eval_user_message(content)
                         if content.strip():
-                            transcript_parts.append(f"{role}: {content}")
+                            # Deduplicate: VAPI may include cumulative messages
+                            dedup_key = f"{role}:{content}"
+                            if dedup_key not in seen_contents:
+                                seen_contents.add(dedup_key)
+                                transcript_parts.append(f"{role}: {content}")
 
             transcript = "\n".join(transcript_parts)
 

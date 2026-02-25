@@ -36,7 +36,7 @@ def _load_env() -> tuple[str, str]:
     """Load API keys from .env file.
 
     VAPI_API_KEY is required. ANTHROPIC_API_KEY is optional — when absent,
-    the system runs entirely on VAPI Chat API (GPT-4o) as the LLM backend.
+    the system runs entirely on VAPI Chat API (Claude Sonnet 4.5) as the LLM backend.
     """
     load_dotenv()
     vapi_key = os.getenv("VAPI_API_KEY", "")
@@ -48,13 +48,13 @@ def _load_env() -> tuple[str, str]:
     if not anthropic_key:
         print(
             "WARNING: ANTHROPIC_API_KEY not set. Running in VAPI-only mode "
-            "(using VAPI Chat API with GPT-4o as the LLM backend)."
+            "(using VAPI Chat API with Claude Sonnet 4.5 as the LLM backend)."
         )
 
     return vapi_key, anthropic_key
 
 
-def _build_services(vapi_key: str, anthropic_key: str):
+def _build_services(vapi_key: str, anthropic_key: str, eval_config_name: str = "eval_config.json"):
     """Construct all service objects.
 
     Sets up the LLM provider chain:
@@ -82,7 +82,7 @@ def _build_services(vapi_key: str, anthropic_key: str):
 
     llm = LLMProvider(primary=primary, fallback=vapi_chat)
 
-    config_mgr = ConfigManager()
+    config_mgr = ConfigManager(eval_config_name=eval_config_name)
     transcript_store = TranscriptStore()
     runner = ConversationRunner(
         vapi_client=vapi,
@@ -117,7 +117,8 @@ def _build_services(vapi_key: str, anthropic_key: str):
 def cmd_optimize(args: argparse.Namespace) -> None:
     """Run the full optimization loop."""
     vapi_key, anthropic_key = _load_env()
-    services = _build_services(vapi_key, anthropic_key)
+    eval_config_name = getattr(args, "eval_config", None) or "eval_config.json"
+    services = _build_services(vapi_key, anthropic_key, eval_config_name=eval_config_name)
 
     config_mgr = services["config_mgr"]
     if not config_mgr.agent_exists(args.agent):
@@ -160,7 +161,8 @@ def cmd_optimize(args: argparse.Namespace) -> None:
 def cmd_evaluate(args: argparse.Namespace) -> None:
     """Evaluate a specific agent version."""
     vapi_key, anthropic_key = _load_env()
-    services = _build_services(vapi_key, anthropic_key)
+    eval_config_name = getattr(args, "eval_config", None) or "eval_config.json"
+    services = _build_services(vapi_key, anthropic_key, eval_config_name=eval_config_name)
 
     config_mgr = services["config_mgr"]
     if not config_mgr.agent_exists(args.agent):
@@ -303,6 +305,11 @@ def main() -> None:
         action="store_true",
         help="Enable manual voice validation of candidates",
     )
+    opt_p.add_argument(
+        "--eval-config",
+        default=None,
+        help="Eval config filename (default: eval_config.json). Use 'basic_eval_config.json' for a quick smoke test with 1 scenario and 1 run.",
+    )
 
     # evaluate
     eval_p = subparsers.add_parser(
@@ -314,6 +321,11 @@ def main() -> None:
     )
     eval_p.add_argument(
         "--mode", choices=["eval", "chat"], default="eval", help="Testing mode"
+    )
+    eval_p.add_argument(
+        "--eval-config",
+        default=None,
+        help="Eval config filename (default: eval_config.json). Use 'basic_eval_config.json' for a quick smoke test.",
     )
 
     # history

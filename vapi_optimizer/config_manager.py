@@ -38,8 +38,9 @@ class ConfigManager:
                 v1/ ...
     """
 
-    def __init__(self, base_dir: str = "agents_config"):
+    def __init__(self, base_dir: str = "agents_config", eval_config_name: str = "eval_config.json"):
         self.base_dir = Path(base_dir)
+        self.eval_config_name = eval_config_name
 
     def _agent_dir(self, agent_name: str) -> Path:
         return self.base_dir / agent_name
@@ -66,7 +67,7 @@ class ConfigManager:
             (agent_dir / "vapi_config.json").read_text()
         )
         eval_cfg = EvalConfig.model_validate_json(
-            (agent_dir / "eval_config.json").read_text()
+            (agent_dir / self.eval_config_name).read_text()
         )
         return business, vapi, eval_cfg
 
@@ -98,7 +99,7 @@ class ConfigManager:
         If no versions exist, returns baseline configs with version -1.
         """
         eval_cfg = EvalConfig.model_validate_json(
-            (self._agent_dir(agent_name) / "eval_config.json").read_text()
+            (self._agent_dir(agent_name) / self.eval_config_name).read_text()
         )
 
         latest_version = self.get_latest_version(agent_name)

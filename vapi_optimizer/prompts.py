@@ -17,12 +17,18 @@ Scoring Criteria:
 {scoring_criteria_json}
 
 For each criterion, provide:
-1. A score from 1.0 to 10.0 (5 is average, 7 is good, 9+ is excellent)
-2. Specific evidence from the transcript (direct quotes)
-3. Concrete, actionable suggestions for improvement
+1. A score from 1.0 to 10.0 (use the full range: 1-3 = poor, 4-5 = below average, \
+6 = average, 7 = good, 8 = very good, 9-10 = excellent)
+2. Specific evidence from the transcript (direct quotes showing what went well or poorly)
+3. Concrete, actionable suggestions for improvement — each suggestion should describe \
+a specific change to the agent's system prompt, goals, or behavior instructions
 
-Be rigorous but fair. Focus on what matters for a voice conversation — \
-brevity, naturalness, strategic questioning, and outcome effectiveness.\
+Your suggestions MUST be specific enough to implement. Bad: "improve closing". \
+Good: "Add explicit instruction in the system prompt: after 2-3 discovery exchanges, \
+transition to proposing a demo with specific time slots."
+
+Focus on what matters for a voice conversation — brevity, naturalness, strategic \
+questioning, and outcome effectiveness.\
 """
 
 TRANSCRIPT_ANALYZER_USER = """\
@@ -45,11 +51,11 @@ You are an expert at optimizing AI voice agent configurations. You have been \
 given the current agent configuration, analysis of multiple test conversations, \
 and the scoring criteria.
 
-Your goal is to generate an improved version of the agent configuration that \
-addresses the identified weaknesses while preserving strengths.
+Your goal is to generate a SIGNIFICANTLY improved version of the agent configuration \
+that addresses the identified weaknesses while preserving strengths.
 
 You have tools available to modify specific parts of the configuration. Use them \
-to make targeted, well-reasoned changes. Explain your reasoning for each change.
+to make well-reasoned changes. Explain your reasoning for each change.
 
 Current Configuration:
 {current_config_json}
@@ -65,12 +71,19 @@ Strategy for this candidate: {strategy_description}
 
 Rules:
 1. Make changes that are specific and actionable
-2. Don't change things that are already working well (scores >= 8)
-3. The system prompt is the most impactful field to change
-4. Small, targeted changes are better than rewriting everything
-5. Keep responses voice-appropriate: short, conversational, natural
-6. If you believe further optimization won't help meaningfully, call FinishOptimization
-7. You may call multiple tools to make several changes at once\
+2. The system prompt is the MOST impactful field — always edit it when the score is below 7
+3. When the overall score is below 5.0, make BOLD changes: rewrite the system prompt \
+substantially, add explicit behavioral instructions with example phrases, restructure \
+conversation flow guidance. Small tweaks won't move the needle enough.
+4. When the score is 5.0-7.0, make targeted but meaningful changes
+5. When the score is above 7.0, make small, careful refinements
+6. Address MULTIPLE weaknesses in a single edit — don't just fix one thing
+7. Keep responses voice-appropriate: short, conversational, natural
+8. Add concrete example phrases and conversation patterns to the system prompt — \
+agents follow explicit examples much better than abstract instructions
+9. If you believe further optimization won't help meaningfully, call FinishOptimization
+10. You SHOULD call multiple tools to make several changes at once (system prompt + goals \
++ objection handling is a powerful combination)\
 """
 
 CONFIG_OPTIMIZER_USER = """\
@@ -79,23 +92,39 @@ Here are the detailed analyses of conversations from the current agent version:
 {analyses_json}
 
 Based on these results, use the available tools to modify the agent configuration \
-to address the identified weaknesses. Focus on the strategy: {strategy_description}\
+to address the identified weaknesses. Focus on the strategy: {strategy_description}
+
+IMPORTANT: Look carefully at the evidence quotes and suggestions from each criterion. \
+Use them to craft specific system prompt instructions. For example, if the evidence shows \
+the agent never asked about budget, add an explicit instruction like "Always ask about \
+budget within the first 3 exchanges." If closing was weak, add example closing phrases \
+the agent should use.
+
+Make your changes now — use multiple tools for maximum impact.\
 """
 
 
 # Strategy descriptions for generating diverse candidates
 CANDIDATE_STRATEGIES = [
-    "Fix the worst-scoring criterion. Focus all changes on improving the agent's "
-    "weakest area as identified in the analysis. Make targeted changes to the system "
-    "prompt, goals, or strategies that directly address this weakness.",
+    "Comprehensive overhaul targeting the worst criteria AND common weaknesses. "
+    "Rewrite the system prompt to add explicit behavioral instructions with example "
+    "phrases for each weak area. Add structured conversation flow guidance (e.g., "
+    "'After 2-3 discovery exchanges, transition to demo booking'). Update goals to "
+    "include specific, measurable actions. Update objection handling with concrete "
+    "response templates. Make MULTIPLE tool calls to change system prompt, goals, "
+    "and objection handling together for maximum impact.",
 
-    "Address critical failures and common weaknesses. Focus on eliminating any "
+    "Address critical failures and conversation structure. Focus on eliminating any "
     "deal-breaking behaviors (rudeness, incorrect information, ignoring concerns) "
-    "and fixing the most frequently occurring issues across all scenarios.",
+    "and add explicit conversation milestones to the system prompt — e.g., 'By exchange 3, "
+    "you should have asked about their current solution and pain points. By exchange 5, "
+    "propose a demo.' Include example phrases for each milestone.",
 
-    "Holistic improvement across all criteria. Make balanced improvements that "
-    "raise the floor on all metrics. Focus on the system prompt structure, "
-    "conversation flow, and overall agent behavior rather than any single criterion.",
+    "Holistic improvement with emphasis on voice-native patterns. Rewrite the system "
+    "prompt to follow a voice-optimized structure: (1) persona & tone, (2) conversation "
+    "stages with transition phrases, (3) explicit do/don't rules, (4) closing playbook. "
+    "Add example phrases the agent can use verbatim. Ensure every response instruction "
+    "emphasizes brevity (1-2 sentences max) and conversational naturalness.",
 ]
 
 

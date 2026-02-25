@@ -222,6 +222,11 @@ class VapiClient:
 
         Builds alternating user messages (from script) and assistant
         evaluation messages (with AI judge plans from rubric questions).
+
+        If scenario.mock_user_messages is provided, those are used as the
+        caller's scripted dialogue between rubric evaluations. Otherwise,
+        generic follow-ups are generated (but these often produce poor
+        multi-turn conversations).
         """
         messages: list = []
 
@@ -233,6 +238,10 @@ class VapiClient:
                 f"Hi, I'm calling about your product.",
             )
         )
+
+        # Determine follow-up user messages
+        mock_msgs = scenario.mock_user_messages
+        persona_name = scenario.persona.split(",")[0].strip()
 
         # For each rubric question, create an assistant evaluation message
         # with an AI judge plan
@@ -263,14 +272,21 @@ class VapiClient:
                 )
             )
 
-            # Add follow-up user messages from the script to continue conversation
+            # Add follow-up user messages to continue the conversation
             if i < len(scenario.rubric_questions) - 1:
-                # Add a continuation user message based on the scenario
+                if mock_msgs and i < len(mock_msgs):
+                    # Use the explicit mock user message from config
+                    followup = mock_msgs[i]
+                else:
+                    # Fallback: generic continuation (not ideal)
+                    followup = (
+                        f"[Continue conversation as {persona_name}. "
+                        f"Follow the behavioral script: {scenario.script_prompt[:200]}...]"
+                    )
                 messages.append(
                     ChatEvalUserMessageMock(
                         role="user",
-                        content=f"[Continue conversation as {scenario.persona.split(',')[0]}. "
-                        f"Follow the behavioral script: {scenario.script_prompt[:200]}...]",
+                        content=followup,
                     )
                 )
 

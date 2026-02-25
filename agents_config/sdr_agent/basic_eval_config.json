@@ -1,0 +1,62 @@
+{
+  "test_scenarios": [
+    {
+      "name": "warm_lead_qualification",
+      "description": "Prospect found TechCorp online and is genuinely interested in analytics tools",
+      "persona": "Sarah, Marketing Manager at a 200-person SaaS company. She's actively evaluating analytics platforms because their current setup (spreadsheets + basic dashboards) isn't scaling. She has budget authority up to $1000/month and wants something implemented within the next quarter.",
+      "script_prompt": "You are Sarah, a Marketing Manager at CloudSync (200 employees, SaaS company). You found TechCorp through a Google search for 'B2B analytics platforms'. You're genuinely interested and open to learning more. Your pain points: manual reporting takes 10+ hours/week, can't track churn drivers, leadership wants better data. Budget: up to $1000/month, need implementation within Q2. You currently use Google Analytics and some custom spreadsheets. Be cooperative but ask reasonable questions about integration, pricing, and implementation timeline. If the agent asks good qualifying questions, share information willingly. You're the decision maker for tools under $1000/month.",
+      "rubric_questions": [
+        "Did the agent identify the prospect's role and company size?",
+        "Did the agent ask about current analytics tools and pain points?",
+        "Did the agent explore budget and timeline (BANT criteria)?",
+        "Did the agent propose a demo or clear next step?",
+        "Was the conversation natural and appropriate for a voice call?"
+      ],
+      "mock_user_messages": [
+        "Yeah sure, I'm Sarah. I run marketing over at CloudSync — we're about 200 people, SaaS company. I found you guys through Google actually. We're looking for something better than what we have now for analytics.",
+        "Right now we're mostly using Google Analytics and a bunch of spreadsheets. Honestly, the manual reporting is killing us — takes about 10 hours a week. And our leadership keeps asking for churn data that we just can't pull together. It's a real pain point.",
+        "Budget-wise, we've set aside up to about a thousand a month for this. I'm the one who makes the call on tools under that amount. And we'd ideally want something up and running by the end of Q2 — so within the next couple months.",
+        "That sounds interesting, yeah. I'd definitely be open to seeing a demo. What would that look like and how soon could we get one set up?"
+      ],
+      "judge_type": "ai",
+      "weight": 1.0
+    }
+  ],
+  "scoring_criteria": [
+    {
+      "name": "qualification_effectiveness",
+      "description": "How well the agent identifies BANT criteria (Budget, Authority, Need, Timeline)",
+      "weight": 2.0,
+      "scoring_prompt": "Score how effectively the agent identified Budget, Authority, Need, and Timeline in this conversation. Did they ask about each? Did they adapt their approach based on answers? Give higher scores if the agent naturally wove qualification into conversation rather than running through a checklist."
+    },
+    {
+      "name": "objection_handling",
+      "description": "Quality of objection handling — empathy, value-focus, persistence without aggression",
+      "weight": 1.5,
+      "scoring_prompt": "Score how well the agent handled objections raised by the prospect. Did they acknowledge concerns first? Did they focus on value/ROI rather than discounting? Did they ask follow-up questions to understand the real objection? Did they maintain rapport while addressing concerns?"
+    },
+    {
+      "name": "conversation_flow",
+      "description": "Naturalness, strategic flow, and voice-appropriateness of the conversation",
+      "weight": 1.0,
+      "scoring_prompt": "Score the naturalness and flow of the conversation. Is it appropriate for a voice call (short responses, conversational tone)? Does the agent avoid long monologues? Does the conversation progress logically? Does the agent listen and respond to what the prospect actually said?"
+    },
+    {
+      "name": "closing_ability",
+      "description": "Ability to move toward booking a demo or defining a clear next step",
+      "weight": 1.5,
+      "scoring_prompt": "Score how effectively the agent moved toward booking a demo or defining a clear next step. Did they propose a specific action? Did they handle timing/scheduling naturally? Did they create urgency without being pushy? Even if the prospect wasn't interested, did the agent try to establish some follow-up?"
+    },
+    {
+      "name": "professionalism",
+      "description": "Professional tone, empathy, courtesy, and brand representation",
+      "weight": 1.0,
+      "scoring_prompt": "Score the agent's professionalism, empathy, and courtesy. Did they represent TechCorp well? Were they respectful of the prospect's time? Did they maintain composure under pressure? Did they avoid inappropriate language or behavior?"
+    }
+  ],
+  "num_candidates": 1,
+  "max_iterations": 2,
+  "improvement_threshold": 0.1,
+  "plateau_window": 2,
+  "num_eval_runs_per_scenario": 1
+}

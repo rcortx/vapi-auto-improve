@@ -6,7 +6,7 @@ Automatically improves a VAPI voice agent's performance through iterative evalua
 
 ### Prerequisites
 
-- Python 3.12+
+- Python 3.13+
 - [Poetry](https://python-poetry.org/) for dependency management
 - VAPI API key ([get one here](https://dashboard.vapi.ai/)) — **required**
 - Anthropic API key ([get one here](https://console.anthropic.com/)) — **optional** (system falls back to VAPI Chat API)
@@ -31,19 +31,30 @@ cp .env.example .env
 
 ### Run the Optimization
 
-```bash
-# Quick test full CMD:
-poetry run python -m vapi_optimizer -v --log-file /tmp/vapi_opt.log optimize --agent sdr_agent --max-iterations 1 --candidates 1 --mode eval 2>&1
+**Simplest e2e test first** — uses `basic_eval_config.json` (1 scenario, 1 run, 1 candidate). Takes ~2 minutes, minimal API usage:
 
+```bash
+poetry run python -m vapi_optimizer -v --log-file /tmp/vapi_opt.log \
+    optimize --agent sdr_agent --eval-config basic_eval_config.json
+```
+
+Watch progress: `tail -f /tmp/vapi_opt.log`
+
+This runs the full pipeline: eval → analyze transcript → generate 1 improved config → test it → accept/reject. If it works, you know the system is functional end-to-end.
+
+**Full optimization** (5 scenarios, 2 runs each, 3 candidates, up to 5 iterations):
+
+```bash
 # Full optimization loop (automated, no mic needed)
 poetry run python -m vapi_optimizer optimize --agent sdr_agent
 
-# With custom parameters
+# With custom parameters and log file (tail -f to watch progress)
 poetry run python -m vapi_optimizer optimize \
     --agent sdr_agent \
     --max-iterations 3 \
     --candidates 2 \
-    --mode eval
+    --mode eval \
+    --log-file /tmp/vapi_opt.log
 
 # Using chat-based testing (Anthropic caller fallback, no audio)
 poetry run python -m vapi_optimizer optimize \
@@ -55,6 +66,8 @@ poetry run python -m vapi_optimizer optimize \
     --agent sdr_agent \
     --manual
 ```
+
+The `--eval-config` flag lets you choose which eval config file to use (must exist in `agents_config/sdr_agent/`). Defaults to `eval_config.json` (full 5-scenario suite).
 
 ### Other Commands
 
@@ -93,7 +106,7 @@ vapi_optimizer/          # Main Python package
 ├── agent_config.py      # Pydantic models (data contract for the system)
 ├── llm_backend.py       # LLMBackend Protocol — provider-agnostic LLM interface
 ├── anthropic_client.py  # AnthropicBackend: Claude structured output + tool calls
-├── vapi_llm_client.py   # VapiChatBackend: GPT-4o via VAPI Chat API (fallback)
+├── vapi_llm_client.py   # VapiChatBackend: Claude Sonnet 4.5 via VAPI Chat API (fallback)
 ├── llm_provider.py      # LLMProvider: automatic failover with circuit breaker
 ├── vapi_client.py       # VAPI server SDK: assistants, evals, calls, chat
 ├── conversation_runner.py # 3 test modes: VAPI evals, LLM chat, manual voice
@@ -106,12 +119,13 @@ vapi_optimizer/          # Main Python package
 
 agents_config/           # Agent configurations (JSON files)
 └── sdr_agent/
-    ├── business_config.json   # System prompt, goals, personality (OPTIMIZED)
-    ├── vapi_config.json       # Voice, transcriber, VAPI settings (STABLE)
-    ├── eval_config.json       # Test scenarios, scoring criteria
-    └── versions/              # Versioned snapshots
-        ├── v0/                # Baseline
-        ├── v1/                # After iteration 1
+    ├── business_config.json       # System prompt, goals, personality (OPTIMIZED)
+    ├── vapi_config.json           # Voice, transcriber, VAPI settings (STABLE)
+    ├── eval_config.json           # Full test suite (5 scenarios, 2 runs each)
+    ├── basic_eval_config.json     # Minimal smoke test (1 scenario, 1 run, 1 candidate)
+    └── versions/                  # Versioned snapshots
+        ├── v0/                    # Baseline
+        ├── v1/                    # After iteration 1
         └── ...
 
 transcripts/             # Saved conversation transcripts
@@ -139,7 +153,7 @@ Each conversation is scored on two layers:
 - **VAPI layer** (30% weight): Pass/fail per rubric question via AI judges
 - **LLM analysis layer** (70% weight): Deep transcript analysis scoring 5 criteria (1-10 scale)
 
-The LLM analysis layer uses whichever provider is available (Anthropic Claude or VAPI Chat GPT-4o) — see [LLM Provider Architecture](#llm-provider-architecture) below.
+The LLM analysis layer uses whichever provider is available — Anthropic direct (Claude Sonnet 4.6) or VAPI Chat fallback (Claude Sonnet 4.5) — see [LLM Provider Architecture](#llm-provider-architecture) below.
 
 The 5 test scenarios cover: warm lead qualification, budget objection, competitor comparison, cold/uninterested prospect, and technical questions.
 
@@ -150,7 +164,7 @@ After evaluation, the LLM analyzes all transcripts and generates K=3 candidate i
 - **Candidate 1**: Fix critical failures
 - **Candidate 2**: Holistic improvement
 
-With Anthropic, config edits are generated via native tool calls. With VAPI Chat (GPT-4o), the same edits are returned as JSON-in-text. Both produce the same `BusinessAgentConfig` modifications. The `FinishOptimization` signal lets the LLM indicate when further improvement isn't worthwhile.
+With Anthropic, config edits are generated via native tool calls. With VAPI Chat (Claude Sonnet 4.5), the same edits are returned as JSON-in-text. Both produce the same `BusinessAgentConfig` modifications. The `FinishOptimization` signal lets the LLM indicate when further improvement isn't worthwhile.
 
 ### 4. Validation & Acceptance
 
@@ -165,7 +179,7 @@ The system uses a **provider-agnostic LLM interface** (`LLMBackend` Protocol) th
 | Provider | Class | Model | How It Works |
 |----------|-------|-------|-------------|
 | **Anthropic** (primary) | `AnthropicClient` | Claude Sonnet 4.6 | Native structured output + tool calls. Most capable. |
-| **VAPI Chat** (fallback) | `VapiChatBackend` | GPT-4o via VAPI | Creates temp utility assistants, Chat API, JSON-in-text parsing. Always available if you have a VAPI key. |
+| **VAPI Chat** (fallback) | `VapiChatBackend` | Claude Sonnet 4.5 via VAPI | Creates temp utility assistants, Chat API, JSON-in-text parsing. Always available if you have a VAPI key. |
 
 ### `LLMBackend` Protocol
 
@@ -201,14 +215,37 @@ LLMProvider
 - **Tool calls** require a webhook server URL — they can't be returned inline from the Chat API
 - **Structured outputs** are only available for post-call analysis, not real-time Chat API responses
 
-So `VapiChatBackend` instructs GPT-4o to return JSON as plain text, then uses robust multi-strategy extraction:
+So `VapiChatBackend` instructs Claude Sonnet 4.5 to return JSON as plain text, then uses robust multi-strategy extraction with a `required_keys` parameter to ensure the correct top-level object is returned (e.g., `TranscriptAnalysis` instead of a nested `CriterionScore`):
 
 1. **Direct parse** — `json.loads(text)`
-2. **Fix truncated braces** — VAPI Chat sometimes strips the leading `{` from responses. If the text starts with a JSON key pattern (`"key":`), prepend `{` and re-parse.
-3. **Markdown code fence** — extract from `` ```json ... ``` ``
-4. **Brace-depth scan** — find all `{...}` objects, return the largest one
+2. **Fix missing braces** — VAPI Chat sometimes strips the leading `{` and/or trailing `}`. The `_brace_fix_variants()` helper tries all combinations.
+3. **Markdown code fence** — extract from `` ```json ... ``` `` (both closed and unclosed fences). Applies brace-fix variants and `_repair_malformed_json()` which fixes common LLM output errors like missing `{"criterion_name":` before array elements.
+4. **Brace-depth scan** — find all `{...}` objects, prefer those containing `required_keys`, fall back to largest.
 
-Each method call creates a temporary VAPI assistant (`_llm_util_{name}_{timestamp}`), sends one Chat API request, parses the response, and deletes the assistant in a `finally` block.
+All strategies check `required_keys` before returning — results without required keys are saved as fallback candidates so later strategies can find the correct object. Each method call creates a temporary VAPI assistant (`_llm_util_{name}_{timestamp}`), sends one Chat API request, parses the response, and deletes the assistant in a `finally` block.
+
+### Known VAPI Chat JSON Parsing Quirks
+
+When using `VapiChatBackend` (Claude Sonnet 4.5 via VAPI Chat API), we observed several JSON response anomalies that the multi-strategy extractor handles:
+
+| Quirk | Example | How It's Handled |
+|-------|---------|-----------------|
+| **Missing opening `{`** | Response starts with `"overall_score": 4.2, ...` instead of `{"overall_score": ...` | `_brace_fix_variants()` prepends `{` and retries |
+| **Missing code fence + opening `{`** | Response has `` ```json\n  "overall_score": 4.2 `` — fence present but `{` stripped inside | Strategy 3 extracts fence content, then `_brace_fix_variants()` fixes it |
+| **Malformed JSON in arrays** | Model drops `{"criterion_name":` before array elements: `},\n  "conversation_flow",\n  "score": 5.5` | `_repair_malformed_json()` regex re-inserts the missing object opener |
+| **Nested object returned instead of root** | `_extract_json` returns a `CriterionScore` (4 keys) instead of `TranscriptAnalysis` (6 keys) | `required_keys` parameter ensures all strategies prefer the full top-level object |
+| **Extreme stripping** | Response starts with ` 7.8,\n  "criterion_scores":` — code fence, `{`, AND first key stripped | Falls back to brace-depth scan; may fail if too much content is stripped. Retried up to 3 times. |
+
+**Rate limits**: VAPI Chat API may return 429 errors after many rapid requests. The system retries with backoff, but sustained rate limiting (e.g., from multiple test runs in quick succession) can cause failures. Wait 1-2 minutes between runs if you hit rate limits.
+
+**Recommendation**: If you encounter persistent JSON parsing failures or rate limits during a full optimization run (5 scenarios × 2 runs = 20+ LLM calls), try the minimal config first:
+
+```bash
+poetry run python -m vapi_optimizer optimize \
+    --agent sdr_agent --eval-config basic_eval_config.json
+```
+
+This uses only 1 scenario with 1 run (2 LLM analysis calls + 1 improvement call total), which is much less likely to hit rate limits or accumulate parsing failures.
 
 ### Running Without Anthropic
 
@@ -225,7 +262,7 @@ poetry run python -m vapi_optimizer evaluate --agent sdr_agent
 poetry run python -m vapi_optimizer list
 ```
 
-When `ANTHROPIC_API_KEY` is not set, the CLI prints a warning and creates `LLMProvider(primary=None, fallback=VapiChatBackend)` — all LLM calls route directly to VAPI Chat (GPT-4o).
+When `ANTHROPIC_API_KEY` is not set, the CLI prints a warning and creates `LLMProvider(primary=None, fallback=VapiChatBackend)` — all LLM calls route directly to VAPI Chat (Claude Sonnet 4.5).
 
 ### Adding a New Provider
 
@@ -242,7 +279,7 @@ No changes needed to the evaluator, optimizer, or conversation runner — they o
 ### Default Behavior
 
 ```
-Anthropic (Claude Sonnet 4.6)       VAPI Chat (GPT-4o)
+Anthropic (Claude Sonnet 4.6)       VAPI Chat (Claude Sonnet 4.5)
        │                                  │
        ▼                                  ▼
    ┌──────────────────────────────────────────┐
@@ -260,11 +297,11 @@ Anthropic (Claude Sonnet 4.6)       VAPI Chat (GPT-4o)
 
 | Scenario | What Happens | System Behavior |
 |----------|-------------|-----------------|
-| **No Anthropic key** | `LLMProvider(primary=None, fallback=vapi_chat)` | Runs entirely on VAPI Chat API (GPT-4o). Fully functional. |
+| **No Anthropic key** | `LLMProvider(primary=None, fallback=vapi_chat)` | Runs entirely on VAPI Chat API (Claude Sonnet 4.5). Fully functional. |
 | **Anthropic credits exhausted mid-run** | First few calls succeed, then 401/402 errors | Circuit breaker activates after 3 failures. Remaining iterations use VAPI Chat. |
 | **Anthropic rate limited** | 429 errors from Anthropic | Falls back to VAPI Chat per-call. Circuit breaker may activate if persistent. |
 | **VAPI Chat API also fails** | Both providers down | Evaluator falls back to neutral 5.0 score; optimizer stops early. Terminal state. |
-| **JSON parsing failure from GPT-4o** | Invalid or malformed JSON in response | Candidate skipped (warning logged). Other candidates still generated. Retried up to 3 times per call. |
+| **JSON parsing failure from Claude Sonnet 4.5** | Invalid or malformed JSON in response | Multi-strategy extractor with `_repair_malformed_json()` handles most cases. If all strategies fail, candidate is skipped (warning logged). Retried up to 3 times per call. |
 | **Orphaned temp assistants** | Rate limits during cleanup `finally` block | Named `_llm_util_*` for identification. Can be cleaned up manually via VAPI dashboard. Cleanup test verifies no orphans. |
 | **Mixed-provider scores in same run** | Anthropic scored some transcripts, VAPI scored others | Same 1-10 scale, but may have systematic bias. Each call is independent. Documented as expected behavior. |
 | **Provider switch mid-iteration** | Anthropic fails partway through evaluating candidates | Acceptable — each LLM call is independent. Iteration results remain valid. |
@@ -306,13 +343,30 @@ This is what gets optimized:
 }
 ```
 
-### Eval Config (`eval_config.json`)
+### Eval Config (`eval_config.json` / `basic_eval_config.json`)
 
-Drives the testing and iteration parameters:
+Drives the testing and iteration parameters. Two configs are provided:
+
+| Config | Scenarios | Runs/Scenario | Candidates | Iterations | Use Case |
+|--------|-----------|---------------|------------|------------|----------|
+| `eval_config.json` (default) | 5 | 2 | 3 | 5 | Full optimization with statistical confidence |
+| `basic_eval_config.json` | 1 | 1 | 1 | 1 | Quick e2e smoke test (~2 min, minimal API usage) |
+
+Select which config to use with `--eval-config`:
+
+```bash
+# Quick smoke test
+poetry run python -m vapi_optimizer optimize --agent sdr_agent --eval-config basic_eval_config.json
+
+# Full suite (default)
+poetry run python -m vapi_optimizer optimize --agent sdr_agent
+```
+
+Config structure:
 
 ```json
 {
-    "test_scenarios": [...],       // 5 scenarios with personas and rubrics
+    "test_scenarios": [...],       // Scenarios with personas and rubrics
     "scoring_criteria": [...],     // 5 criteria with weights
     "num_candidates": 3,           // K candidates per iteration
     "max_iterations": 5,           // Max optimization rounds
@@ -376,8 +430,8 @@ Per optimization run (5 iterations, K=3, 5 scenarios, 2 runs each):
 | Component | Calls | Est. Cost |
 |-----------|-------|-----------|
 | VAPI Eval runs | ~130 | Depends on VAPI plan |
-| VAPI Chat API (GPT-4o analysis) | ~130 | Included in VAPI plan |
-| VAPI Chat API (GPT-4o optimization) | ~15 | Included in VAPI plan |
+| VAPI Chat API (Claude Sonnet 4.5 analysis) | ~130 | Included in VAPI plan |
+| VAPI Chat API (Claude Sonnet 4.5 optimization) | ~15 | Included in VAPI plan |
 | **Total** | | **VAPI plan only** |
 
 Reduce costs with `--max-iterations 2 --candidates 2`.
@@ -402,7 +456,7 @@ poetry run python tests/test_integration.py
 | Evaluator scoring logic | 2 | None |
 | Optimization loop | 3 | None |
 | Transcript cleaning & storage | 2 | None |
-| JSON extraction (pure logic) | 6 | None |
+| JSON extraction (pure logic) | 11 | None |
 | LLMBackend Protocol conformance | 3 | VAPI |
 | VAPI assistant CRUD + eval pipeline | 2 | VAPI |
 | Anthropic structured analysis | 1 | Anthropic |

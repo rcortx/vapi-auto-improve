@@ -171,6 +171,13 @@ class TestScenario(BaseModel):
     rubric_questions: list[str] = Field(
         description="Questions an LLM uses to evaluate the agent's performance"
     )
+    mock_user_messages: list[str] | None = Field(
+        default=None,
+        description="Scripted user messages for VAPI eval mock conversations. "
+        "These are sent as the caller's side of the dialogue, one between each "
+        "rubric evaluation. Should have len(rubric_questions) - 1 entries. "
+        "If not provided, generic follow-ups are generated.",
+    )
     judge_type: Literal["exact", "regex", "ai"] = "ai"
     weight: float = Field(
         default=1.0, description="Weight in overall scenario scoring"

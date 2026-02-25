@@ -74,6 +74,7 @@ def _repair_malformed_json(text: str) -> str:
 
     Known issues:
     - Missing opening { before array elements: `},\n     "value",` should be `},\n    {"criterion_name": "value",`
+    - Missing {"tool_name": before bare tool names in edits arrays
     - Trailing commas before closing brackets
     """
     # Fix: missing { before bare string values in arrays that should be objects
@@ -82,6 +83,13 @@ def _repair_malformed_json(text: str) -> str:
         r'(},?\s*\n\s+)"([^"]+)",\s*\n(\s+"score")',
         r'\1{"criterion_name": "\2",\n\3',
         text,
+    )
+    # Fix: missing {"tool_name": before bare tool names in edits arrays
+    # Pattern: },\n     "EditGoals",\n      "parameters": should become },\n    {"tool_name": "EditGoals",\n      "parameters":
+    repaired = re.sub(
+        r'(},?\s*\n\s+)"(Edit\w+)",\s*\n(\s+"parameters")',
+        r'\1{"tool_name": "\2",\n\3',
+        repaired,
     )
     # Fix: trailing commas before ] or }
     repaired = re.sub(r',(\s*[}\]])', r'\1', repaired)
@@ -148,20 +156,27 @@ def _extract_json(text: str, required_keys: set[str] | None = None) -> dict:
             return accepted
 
     # Strategy 2: Fix missing braces — VAPI Chat sometimes strips leading {
-    if re.match(r'\s*"[^"]+"\s*:', stripped):
-        for prefix, suffix in [("{", ""), ("{", "}")]:
-            result = _try_parse(prefix + stripped + suffix, f"S2-brace({prefix!r},{suffix!r})")
+    # Also apply malformed JSON repair before brace-fixing
+    texts_to_try = [stripped]
+    repaired_stripped = _repair_malformed_json(stripped)
+    if repaired_stripped != stripped:
+        texts_to_try.append(repaired_stripped)
+
+    for text_variant in texts_to_try:
+        if re.match(r'\s*"[^"]+"\s*:', text_variant):
+            for prefix, suffix in [("{", ""), ("{", "}")]:
+                result = _try_parse(prefix + text_variant + suffix, f"S2-brace({prefix!r},{suffix!r})")
+                if result:
+                    accepted = _accept_or_save(result)
+                    if accepted:
+                        return accepted
+
+        if text_variant.startswith("{") and not text_variant.endswith("}"):
+            result = _try_parse(text_variant + "}", "S2-append-brace")
             if result:
                 accepted = _accept_or_save(result)
                 if accepted:
                     return accepted
-
-    if stripped.startswith("{") and not stripped.endswith("}"):
-        result = _try_parse(stripped + "}", "S2-append-brace")
-        if result:
-            accepted = _accept_or_save(result)
-            if accepted:
-                return accepted
 
     # Strategy 3: Markdown code fence — handle BOTH closed and unclosed fences
     # Helper: try parsing text with brace fixes AND malformed JSON repair

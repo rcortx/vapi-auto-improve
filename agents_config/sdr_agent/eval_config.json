@@ -12,6 +12,12 @@
         "Did the agent propose a demo or clear next step?",
         "Was the conversation natural and appropriate for a voice call?"
       ],
+      "mock_user_messages": [
+        "Yeah sure, I'm Sarah. I run marketing over at CloudSync — we're about 200 people, SaaS company. I found you guys through Google actually. We're looking for something better than what we have now for analytics.",
+        "Right now we're mostly using Google Analytics and a bunch of spreadsheets. Honestly, the manual reporting is killing us — takes about 10 hours a week. And our leadership keeps asking for churn data that we just can't pull together. It's a real pain point.",
+        "Budget-wise, we've set aside up to about a thousand a month for this. I'm the one who makes the call on tools under that amount. And we'd ideally want something up and running by the end of Q2 — so within the next couple months.",
+        "That sounds interesting, yeah. I'd definitely be open to seeing a demo. What would that look like and how soon could we get one set up?"
+      ],
       "judge_type": "ai",
       "weight": 1.0
     },
@@ -26,6 +32,12 @@
         "Did the agent ask clarifying questions about the budget constraint?",
         "Did the agent keep the prospect engaged despite the objection?",
         "Did the agent offer a reasonable path forward (demo, trial, flexible plan)?"
+      ],
+      "mock_user_messages": [
+        "Hey, I'm Mike. I'm the CFO over at NexaStart — small startup, about 50 people. Look, I'll be straight with you, we just went through some serious cost-cutting so budget is really tight right now.",
+        "That's way more than we can afford right now. We're looking at solutions under $200 a month. I've heard you guys are good but I don't see how we can justify that kind of spend right now.",
+        "I mean, I get the ROI pitch, but we're burning through runway. What kind of flexible options do you actually have? Is there a smaller plan or a trial or something?",
+        "Alright, you make some fair points. I'm not saying no, I just need to see the numbers work out. What would be the next step to explore this further?"
       ],
       "judge_type": "ai",
       "weight": 1.5
@@ -42,6 +54,12 @@
         "Did the agent move toward scheduling a demo or proof-of-concept?",
         "Did the agent handle the competitive pressure professionally?"
       ],
+      "mock_user_messages": [
+        "Hi, I'm Jennifer. I'm VP of Sales at DataDrive — about 300 people. So I'll be upfront, we're currently evaluating a few different platforms including yours. I'm also looking at Mixpanel and Amplitude. How are you guys different?",
+        "That's helpful. But here's my thing — Amplitude has a free tier. Why should I pay for TechCorp when I could start with them for free? What can you actually do that they can't?",
+        "Okay, interesting. What I really care about is churn prediction and being able to tie analytics directly to revenue impact. What does your evaluation process look like if we wanted to do a proof-of-concept?",
+        "I appreciate the straight talk. I think it would make sense to see it in action. Can we set up a technical demo with my team where we compare against what we've seen from the other vendors?"
+      ],
       "judge_type": "ai",
       "weight": 1.0
     },
@@ -57,6 +75,12 @@
         "Did the agent offer value or insights without requiring a commitment?",
         "Did the agent handle the call ending gracefully?"
       ],
+      "mock_user_messages": [
+        "Yeah, look, we're all set. We built our own analytics dashboards in-house. I really don't have time for this.",
+        "Our engineering team handles all that. We've got custom dashboards that do what we need. I'm not really in the market for another tool.",
+        "I mean, I guess we don't have real-time churn alerts or anything like that. But honestly I don't know if we need it. What would something like that even look like?",
+        "Hmm okay, that's actually kind of interesting. I don't have time right now though. Maybe send me something I can look at when I have a minute?"
+      ],
       "judge_type": "ai",
       "weight": 0.8
     },
@@ -71,6 +95,12 @@
         "Did the agent offer to connect the prospect with a technical specialist?",
         "Did the agent still try to move the conversation toward a next step?",
         "Did the agent avoid making up technical details?"
+      ],
+      "mock_user_messages": [
+        "Hey, I'm Raj, CTO at ScaleUp Analytics. About a hundred people. I'm looking at this from a technical integration perspective mainly. What's your API rate limit and do you support SSO with Okta?",
+        "Okay. What about data residency? We have EU customers and GDPR compliance is non-negotiable for us. How do you handle data residency for European customers?",
+        "Good to know. What's your uptime SLA? And can I export raw data through the API? We need to feed it into our own data warehouse.",
+        "Alright, I appreciate the honesty on the things you're not sure about. I think it would make sense to get your technical team on a call with mine. Can we set that up?"
       ],
       "judge_type": "ai",
       "weight": 1.0
