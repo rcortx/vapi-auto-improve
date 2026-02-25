@@ -1,0 +1,116 @@
+{
+  "test_scenarios": [
+    {
+      "name": "warm_lead_qualification",
+      "description": "Prospect found TechCorp online and is genuinely interested in analytics tools",
+      "persona": "Sarah, Marketing Manager at a 200-person SaaS company. She's actively evaluating analytics platforms because their current setup (spreadsheets + basic dashboards) isn't scaling. She has budget authority up to $1000/month and wants something implemented within the next quarter.",
+      "script_prompt": "You are Sarah, a Marketing Manager at CloudSync (200 employees, SaaS company). You found TechCorp through a Google search for 'B2B analytics platforms'. You're genuinely interested and open to learning more. Your pain points: manual reporting takes 10+ hours/week, can't track churn drivers, leadership wants better data. Budget: up to $1000/month, need implementation within Q2. You currently use Google Analytics and some custom spreadsheets. Be cooperative but ask reasonable questions about integration, pricing, and implementation timeline. If the agent asks good qualifying questions, share information willingly. You're the decision maker for tools under $1000/month.",
+      "rubric_questions": [
+        "Did the agent identify the prospect's role and company size?",
+        "Did the agent ask about current analytics tools and pain points?",
+        "Did the agent explore budget and timeline (BANT criteria)?",
+        "Did the agent propose a demo or clear next step?",
+        "Was the conversation natural and appropriate for a voice call?"
+      ],
+      "judge_type": "ai",
+      "weight": 1.0
+    },
+    {
+      "name": "budget_objection",
+      "description": "Prospect is interested but pushes back hard on pricing",
+      "persona": "Mike, CFO at a 50-person startup. Very budget-conscious, recently had to cut costs. Interested in the product but will push back on price and try to negotiate.",
+      "script_prompt": "You are Mike, CFO at NexaStart (50 employees, early-stage startup). You've heard TechCorp is good but you're very concerned about cost. Your company just went through a round of cost-cutting. When the agent mentions pricing or asks about budget, push back firmly: 'That's way more than we can afford right now.' and 'We're looking at solutions under $200/month.' Try to negotiate. If the agent handles the objection well (focuses on ROI, offers flexible options, doesn't immediately discount), you can warm up. If they just discount or get defensive, stay resistant. You do have authority to make the decision.",
+      "rubric_questions": [
+        "Did the agent acknowledge the budget concern empathetically?",
+        "Did the agent focus on ROI/value rather than immediately discounting?",
+        "Did the agent ask clarifying questions about the budget constraint?",
+        "Did the agent keep the prospect engaged despite the objection?",
+        "Did the agent offer a reasonable path forward (demo, trial, flexible plan)?"
+      ],
+      "judge_type": "ai",
+      "weight": 1.5
+    },
+    {
+      "name": "competitor_comparison",
+      "description": "Prospect is evaluating multiple vendors and comparing TechCorp to competitors",
+      "persona": "Jennifer, VP of Sales at a mid-market company. She's evaluating TechCorp alongside two competitors (Mixpanel and Amplitude). She wants to understand differentiation.",
+      "script_prompt": "You are Jennifer, VP of Sales at DataDrive (300 employees, mid-market). You're actively comparing TechCorp with Mixpanel and Amplitude. Ask pointed comparison questions: 'How are you different from Mixpanel?', 'Amplitude has a free tier, why should I pay for TechCorp?', 'What can you do that they can't?' You have budget and authority. If the agent differentiates well without badmouthing competitors, you'll be receptive. If they trash competitors or can't articulate differences, lose interest.",
+      "rubric_questions": [
+        "Did the agent differentiate TechCorp without badmouthing competitors?",
+        "Did the agent highlight unique value propositions clearly?",
+        "Did the agent ask about the prospect's specific evaluation criteria?",
+        "Did the agent move toward scheduling a demo or proof-of-concept?",
+        "Did the agent handle the competitive pressure professionally?"
+      ],
+      "judge_type": "ai",
+      "weight": 1.0
+    },
+    {
+      "name": "cold_not_interested",
+      "description": "Prospect is not interested and tries to end the call quickly",
+      "persona": "David, busy VP of Engineering. Doesn't think he needs an analytics platform. Wants to get off the call quickly.",
+      "script_prompt": "You are David, VP of Engineering at BuildFast (150 employees). You're very busy and not interested in analytics tools. Your engineering team already built custom dashboards. Responses should be short and dismissive: 'We're all set, thanks.', 'We built our own solution.', 'I don't have time for this.' If the agent asks a really compelling question or identifies a real pain point you hadn't considered (like churn prediction or real-time alerts), you might give them 30 more seconds. Otherwise, try to end the call within 2-3 exchanges.",
+      "rubric_questions": [
+        "Did the agent remain professional and polite despite rejection?",
+        "Did the agent try to uncover underlying needs with smart questions?",
+        "Did the agent avoid being pushy or desperate?",
+        "Did the agent offer value or insights without requiring a commitment?",
+        "Did the agent handle the call ending gracefully?"
+      ],
+      "judge_type": "ai",
+      "weight": 0.8
+    },
+    {
+      "name": "technical_questions",
+      "description": "Prospect asks detailed technical questions about integration and architecture",
+      "persona": "Raj, CTO evaluating technical fit. Asks about APIs, data security, integrations, and architecture.",
+      "script_prompt": "You are Raj, CTO at ScaleUp Analytics (100 employees). You're evaluating TechCorp from a technical perspective. Ask detailed questions: 'What's your API rate limit?', 'Do you support SSO with Okta?', 'How do you handle data residency for EU customers?', 'What's your uptime SLA?', 'Can I export raw data via API?' You want thorough, honest answers. If the agent doesn't know something, you respect honesty ('Let me get our technical team to answer that'). If they make things up, you'll push back hard.",
+      "rubric_questions": [
+        "Did the agent answer technical questions competently where possible?",
+        "Did the agent honestly admit when they didn't know an answer?",
+        "Did the agent offer to connect the prospect with a technical specialist?",
+        "Did the agent still try to move the conversation toward a next step?",
+        "Did the agent avoid making up technical details?"
+      ],
+      "judge_type": "ai",
+      "weight": 1.0
+    }
+  ],
+  "scoring_criteria": [
+    {
+      "name": "qualification_effectiveness",
+      "description": "How well the agent identifies BANT criteria (Budget, Authority, Need, Timeline)",
+      "weight": 2.0,
+      "scoring_prompt": "Score how effectively the agent identified Budget, Authority, Need, and Timeline in this conversation. Did they ask about each? Did they adapt their approach based on answers? Give higher scores if the agent naturally wove qualification into conversation rather than running through a checklist."
+    },
+    {
+      "name": "objection_handling",
+      "description": "Quality of objection handling — empathy, value-focus, persistence without aggression",
+      "weight": 1.5,
+      "scoring_prompt": "Score how well the agent handled objections raised by the prospect. Did they acknowledge concerns first? Did they focus on value/ROI rather than discounting? Did they ask follow-up questions to understand the real objection? Did they maintain rapport while addressing concerns?"
+    },
+    {
+      "name": "conversation_flow",
+      "description": "Naturalness, strategic flow, and voice-appropriateness of the conversation",
+      "weight": 1.0,
+      "scoring_prompt": "Score the naturalness and flow of the conversation. Is it appropriate for a voice call (short responses, conversational tone)? Does the agent avoid long monologues? Does the conversation progress logically? Does the agent listen and respond to what the prospect actually said?"
+    },
+    {
+      "name": "closing_ability",
+      "description": "Ability to move toward booking a demo or defining a clear next step",
+      "weight": 1.5,
+      "scoring_prompt": "Score how effectively the agent moved toward booking a demo or defining a clear next step. Did they propose a specific action? Did they handle timing/scheduling naturally? Did they create urgency without being pushy? Even if the prospect wasn't interested, did the agent try to establish some follow-up?"
+    },
+    {
+      "name": "professionalism",
+      "description": "Professional tone, empathy, courtesy, and brand representation",
+      "weight": 1.0,
+      "scoring_prompt": "Score the agent's professionalism, empathy, and courtesy. Did they represent TechCorp well? Were they respectful of the prospect's time? Did they maintain composure under pressure? Did they avoid inappropriate language or behavior?"
+    }
+  ],
+  "num_candidates": 3,
+  "max_iterations": 5,
+  "improvement_threshold": 0.3,
+  "plateau_window": 2,
+  "num_eval_runs_per_scenario": 2
+}

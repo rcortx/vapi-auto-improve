@@ -1,0 +1,82 @@
+{
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "nova-3",
+    "language": "en"
+  },
+  "voice": {
+    "provider": "11labs",
+    "voice_id": "21m00Tcm4TlvDq8ikWAM",
+    "stability": 0.5,
+    "similarity_boost": 0.75
+  },
+  "analysis_plan": {
+    "summary_prompt": "You are an expert note-taker. Summarize this sales call in 2-3 sentences, focusing on what was discussed, the prospect's needs, and the outcome.",
+    "structured_data_prompt": "Extract the following structured data from this sales conversation.",
+    "structured_data_schema": {
+      "type": "object",
+      "properties": {
+        "prospect_name": {
+          "type": "string"
+        },
+        "prospect_role": {
+          "type": "string"
+        },
+        "company_name": {
+          "type": "string"
+        },
+        "company_size": {
+          "type": "string"
+        },
+        "budget_mentioned": {
+          "type": "boolean"
+        },
+        "budget_range": {
+          "type": "string"
+        },
+        "pain_points": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "current_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timeline": {
+          "type": "string"
+        },
+        "decision_maker": {
+          "type": "boolean"
+        },
+        "next_steps": {
+          "type": "string"
+        },
+        "demo_booked": {
+          "type": "boolean"
+        },
+        "objections_raised": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "competitor_mentions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "success_evaluation_prompt": "Evaluate whether this sales call was successful. Consider: Did the agent qualify the lead using BANT? Did they handle objections professionally? Did they move toward booking a demo? Was the conversation natural and appropriate for voice?",
+    "success_evaluation_rubric": "NumericScale"
+  },
+  "silence_timeout_seconds": 30,
+  "max_duration_seconds": 600,
+  "background_sound": "office",
+  "hipaa_enabled": false
+}
